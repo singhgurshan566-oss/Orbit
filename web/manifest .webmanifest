@@ -1,0 +1,18 @@
+{
+    "name": "Orbit",
+    "short_name": "Orbit",
+    "description": "See where your UPI money goes.",
+    "start_url": ".",
+    "display": "standalone",
+    "orientation": "portrait",
+    "background_color": "#7acc6e",
+    "theme_color": "#7acc6e",
+    "icons": [
+        {
+            "src": "icon.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any maskable"
+        }
+    ]
+}

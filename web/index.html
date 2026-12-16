@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Orbit</title>
+<meta name="theme-color" content="#7acc6e">
+<meta name="color-scheme" content="light">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Orbit">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap">
+<link rel="stylesheet" href="app.css">
+<style>
+    [hidden] {
+        display: none !important
+    }
+
+    body {
+        margin: 0
+    }
+</style>
+
+<main id="gate" hidden>
+    <div class="win gate">
+        <div class="title"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <h1>Orbit</h1>
+        </div>
+        <div class="herobox" aria-hidden="true"><canvas id="heroSky" class="hero"></canvas></div>
+        <form id="login">
+            <p>See where your UPI money goes. Sign in with your mobile number.</p>
+            <input id="phone" type="tel" autocomplete="tel-national" placeholder="10 digit mobile number"
+                aria-label="Mobile number" required>
+            <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 digit code"
+                aria-label="Code from SMS" hidden>
+            <p id="gmsg" class="err" aria-live="polite"></p>
+            <button id="go" style="background:var(--desk)">Send code</button>
+            <button type="button" id="back" hidden>Change number</button>
+        </form>
+    </div>
+</main>
+
+<main id="app" hidden>
+    <nav class="desk" id="folders" aria-label="Months"></nav>
+    <div class="win">
+        <div class="title"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <h1>Orbit</h1><button id="me" class="av" aria-label="Your avatar. Tap to change it."
+                title="Change avatar"></button>
+        </div>
+        <div class="tools">
+            <button id="new">+ New payment</button><button id="play">Replay month</button><button id="spin">Pause
+                rotation</button>
+            <button id="imp">Import CSV</button><input type="file" id="file" accept=".csv" hidden>
+        </div>
+        <div class="body">
+            <aside class="side">
+                <nav class="tree">
+                    <h2>Views</h2>
+                    <div id="views"></div>
+                </nav>
+                <nav class="tree cats">
+                    <h2>Categories</h2>
+                    <div id="chips"></div>
+                </nav>
+            </aside>
+            <section class="pane">
+                <div class="head"><select id="month" aria-label="Month"></select><span id="mode" hidden></span><b
+                        id="total"></b><small id="sub"></small></div>
+                <div class="view" id="v-orbit">
+                    <div class="screen"><canvas id="sky" tabindex="0" role="img"
+                            aria-label="3D view of payments. Angle is time of day, distance from centre is day of month. Left and right arrows turn it, up and down step through payments."></canvas>
+                    </div>
+                    <p id="detail" aria-live="polite"></p>
+                </div>
+                <div class="view" id="v-list" hidden>
+                    <ul class="rows" id="rows"></ul>
+                </div>
+                <div class="view" id="v-facts" hidden>
+                    <ul class="cards" id="facts"></ul>
+                </div>
+                <div class="view panel" id="v-link" hidden>
+                    <p id="status"></p>
+                    <p>Your phone forwards each bank debit SMS to Orbit. Orbit saves the amount, payee and time, and
+                        does not keep the message.</p>
+
+                    <div id="android-setup">
+                        <h3>Android automatic forwarding</h3>
+                        <p>Paste your existing private link to connect this phone.</p>
+                        <input id="android-link" type="url" placeholder="Paste your private Orbit link">
+                        <button id="android-enable">Enable automatic forwarding</button>
+                        <button id="android-disable" hidden>Disable automatic forwarding</button>
+                        <p id="android-status" aria-live="polite">Not configured.</p>
+                    </div>
+
+                    <button id="mkkey">Create my private link</button>
+                    <div id="keybox" class="panel" hidden>
+                        <p>Copy this now. It is shown only once, and anyone who has it can add payments to your account.
+                        </p>
+                        <input id="url" readonly aria-label="Your private link"><button id="copy">Copy link</button>
+                        <h3>Android</h3>
+                        <ol>
+                            <li>Install an SMS forwarding app that can send to a web address.</li>
+                            <li>Add a rule for messages containing "debited", "paid" or "sent". Leave out OTP messages.
+                            </li>
+                            <li>Set it to POST to your private link, with the message text as <code>text</code>.</li>
+                        </ol>
+                        <h3>iPhone</h3>
+                        <ol>
+                            <li>Open Shortcuts, then Automation, and create one for Message, with "Message Contains" set
+                                to debited.</li>
+                            <li>Choose Run Immediately.</li>
+                            <li>Add "Get Contents of URL" with your private link, method POST, JSON field
+                                <code>text</code> set to the message.</li>
+                        </ol>
+                    </div>
+                    <h3>Account</h3>
+                    <p id="who-am-i"></p>
+                    <button id="out">Sign out</button><button id="wipe">Delete account and data</button>
+                </div>
+                <div class="compose"><input id="sms" placeholder="Paste a bank SMS here"
+                        aria-label="Paste a bank SMS"><button id="read">Add</button></div>
+                <p class="status" id="msg" aria-live="polite"></p>
+            </section>
+        </div>
+    </div>
+    <button id="fab" class="fab" aria-label="Add a payment">+</button>
+</main>
+
+<dialog id="dlg" aria-labelledby="dt">
+    <div class="win">
+        <div class="title"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <h2 id="dt">New payment</h2>
+        </div>
+        <div class="sheet-sms only-phone"><input id="sms2" placeholder="Paste a bank SMS here"
+                aria-label="Paste a bank SMS"><button type="button" id="read2">Add</button></div>
+        <p class="or only-phone">or enter it yourself</p>
+        <form id="f">
+            <input id="amt" type="number" inputmode="decimal" min="1" step="0.01" placeholder="Amount ₹"
+                aria-label="Amount in rupees" required>
+            <input id="who" maxlength="60" placeholder="Paid to" aria-label="Paid to" required>
+            <input id="when" type="datetime-local" aria-label="Date and time" required>
+            <select id="cat" aria-label="Category"></select>
+            <p id="hint" class="err" aria-live="polite"></p>
+            <button style="background:var(--desk)">Add to orbit</button>
+            <button type="button" id="cancel">Cancel</button>
+        </form>
+    </div>
+</dialog>
+<dialog id="adlg" aria-labelledby="at">
+    <div class="win">
+        <div class="title"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <h2 id="at">Choose your avatar</h2>
+        </div>
+        <div class="avgrid" id="avgrid" role="group" aria-label="Avatars"></div>
+        <div class="avfoot"><button type="button" id="aclose">Close</button></div>
+    </div>
+</dialog>
+<script src="app.js"></script>
+
+</html>

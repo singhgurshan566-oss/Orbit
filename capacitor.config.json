@@ -1,0 +1,9 @@
+{
+  "appId": "com.orbit.expensetracker",
+  "appName": "Orbit",
+  "webDir": "web",
+  "server": {
+    "url": "http://192.168.31.110:8080",
+    "cleartext": true
+  }
+}
