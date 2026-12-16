@@ -1,14 +1,14 @@
 FROM golang:1.24-bookworm AS build
-RUN apt-get update && apt-get install -y --no-install-recommends libsqlite3-dev
 WORKDIR /src
+COPY go.mod ./
+RUN go mod download
 COPY . .
-RUN go build -o /orbit .
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /orbit .
 
 FROM debian:bookworm-slim
-RUN apt-get update && apt-get install -y --no-install-recommends libsqlite3-0 ca-certificates && rm -rf /var/lib/apt/lists/* && useradd -r orbit && mkdir /data && chown orbit /data
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/* && useradd -r orbit
 COPY --from=build /orbit /usr/local/bin/orbit
 USER orbit
-ENV ORBIT_DB=/data/orbit.db PORT=8080
-VOLUME /data
+ENV PORT=8080
 EXPOSE 8080
 CMD ["orbit"]

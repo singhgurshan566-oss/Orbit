@@ -1,0 +1,37 @@
+ORBIT: SQLITE -> NEON POSTGRESQL MIGRATION
+
+Files changed:
+- sqlite.go: replaced the SQLite/cgo wrapper with database/sql + pgx PostgreSQL.
+- auth.go: PostgreSQL-compatible OTP and user inserts.
+- server.go: PostgreSQL-compatible idempotent payment insert.
+- main.go: reads DATABASE_URL; supports a guarded public console-OTP test mode.
+- go.mod: adds github.com/jackc/pgx/v5.
+- Dockerfile: builds without SQLite or CGO.
+- server_test.go/full_test.go: database integration tests use TEST_DATABASE_URL.
+
+IMPORTANT DATA NOTE
+This code creates the PostgreSQL schema, but it does NOT automatically copy rows
+from your existing local orbit.db SQLite file. Keep orbit.db and all its backups.
+Do not delete them. Existing local accounts/payments need a separate one-time data
+copy before you switch over if you want to retain them.
+
+RENDER + NEON ENVIRONMENT VARIABLES (for a private test only)
+DATABASE_URL = Neon connection string (paste directly into Render's environment variable UI)
+ORBIT_SECRET = a random secret of at least 32 characters
+ORBIT_PUBLIC = 1
+ORBIT_DEV = 1
+TRUST_PROXY = 1
+
+In this temporary test mode, OTPs are printed in the Render service logs instead
+of sent by SMS. The service owner can read those codes and share them manually.
+Do not use this mode for a public production launch. Anyone with access to Render
+logs can see login codes. Before public release, configure a real SMS provider,
+remove ORBIT_DEV, and keep ORBIT_PUBLIC=1 and a strong ORBIT_SECRET.
+
+The Render free web service may sleep when idle. Neon stores the database outside
+Render's ephemeral filesystem, so database rows are not lost when Render restarts.
+
+LOCAL TESTS
+Set TEST_DATABASE_URL to a separate Neon/test PostgreSQL database before running
+go test ./... . The integration tests truncate tables in that database, so never
+point TEST_DATABASE_URL at a database containing real user data.

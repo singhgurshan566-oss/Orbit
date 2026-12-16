@@ -162,7 +162,8 @@ func (s *Server) requestCode(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	code := fmt.Sprintf("%06d", n.Int64())
-	if _, _, err := s.db.Query(`INSERT OR REPLACE INTO otps VALUES(?,?,?,0,?,?,?)`,
+	if _, _, err := s.db.Query(`INSERT INTO otps(phone, hash, expires, tries, sent, window_start, count) VALUES(?,?,?,0,?,?,?)
+		ON CONFLICT(phone) DO UPDATE SET hash=EXCLUDED.hash, expires=EXCLUDED.expires, tries=0, sent=EXCLUDED.sent, window_start=EXCLUDED.window_start, count=EXCLUDED.count`,
 		phone, s.hash(phone+code), now+300, now, start, count+1); err != nil {
 		oops(w, err)
 		return
@@ -198,7 +199,7 @@ func (s *Server) verifyCode(w http.ResponseWriter, r *http.Request) {
 	token := rand.Text()
 	err = errors.Join(
 		s.exec(`UPDATE otps SET expires=0 WHERE phone=?`, phone),
-		s.exec(`INSERT OR IGNORE INTO users(phone, created) VALUES(?,?)`, phone, now),
+		s.exec(`INSERT INTO users(phone, created) VALUES(?,?) ON CONFLICT(phone) DO NOTHING`, phone, now),
 		s.exec(`INSERT INTO sessions SELECT ?, id, ? FROM users WHERE phone=?`, s.hash(token), now+int64(sessionTTL.Seconds()), phone),
 		s.exec(`DELETE FROM sessions WHERE expires<?`, now),
 	)

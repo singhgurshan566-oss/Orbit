@@ -5,14 +5,18 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
-	"path/filepath"
+	"os"
 	"strings"
 	"testing"
 	"time"
 )
 
 func setup(t *testing.T) (*Server, http.Handler, *string) {
-	db, err := openDB(filepath.Join(t.TempDir(), "t.db"))
+	databaseURL := os.Getenv("TEST_DATABASE_URL")
+	if databaseURL == "" {
+		t.Skip("set TEST_DATABASE_URL to run PostgreSQL integration tests")
+	}
+	db, err := openDB(databaseURL)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -24,6 +28,9 @@ func setup(t *testing.T) (*Server, http.Handler, *string) {
 	})
 
 	if err := db.migrate(); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := db.Query(`TRUNCATE TABLE payments, sessions, otps, users RESTART IDENTITY CASCADE`); err != nil {
 		t.Fatal(err)
 	}
 

@@ -61,7 +61,7 @@ func (s *Server) add(user int64, p Payment) (bool, error) {
 	if p.NoTime {
 		noTime = 1
 	}
-	_, n, err := s.db.Query(`INSERT OR IGNORE INTO payments(user_id,ext,t,paise,who,cat,source,no_time) VALUES(?,?,?,?,?,?,?,?)`,
+	_, n, err := s.db.Query(`INSERT INTO payments(user_id,ext,t,paise,who,cat,source,no_time) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(user_id, ext) DO NOTHING`,
 		user, p.ID, p.T, int64(math.Round(p.A*100)), p.W, p.C, p.Source, noTime)
 	return n > 0, err
 }

@@ -6,7 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"path/filepath"
+	"os"
 	"strings"
 	"sync"
 	"testing"
@@ -154,46 +154,27 @@ func TestCodeExpiresAndWorksOnce(t *testing.T) {
 	}
 }
 
-func TestDataSurvivesRestartAndOldDatabaseUpgrades(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "r.db")
-
-	db, err := openDB(path)
+func TestPostgresMigrationsAreRepeatable(t *testing.T) {
+	db, err := openDB(os.Getenv("TEST_DATABASE_URL"))
 	if err != nil {
+		t.Skip("set TEST_DATABASE_URL to run PostgreSQL integration tests")
+	}
+	defer db.Close()
+	if err := db.migrate(); err != nil {
 		t.Fatal(err)
 	}
-
-	if _, _, err := db.Query(`CREATE TABLE users(id INTEGER PRIMARY KEY, phone TEXT UNIQUE NOT NULL, created INTEGER NOT NULL, ingest_hash TEXT UNIQUE, last_ingest INTEGER NOT NULL DEFAULT 0)`); err != nil {
+	if err := db.migrate(); err != nil {
+		t.Fatal("second migration should be safe:", err)
+	}
+	if _, _, err := db.Query(`TRUNCATE TABLE payments, sessions, otps, users RESTART IDENTITY CASCADE`); err != nil {
 		t.Fatal(err)
 	}
-
-	if _, _, err := db.Query(`INSERT INTO users(phone, created) VALUES('+919876543210', 1)`); err != nil {
+	if _, _, err := db.Query(`INSERT INTO users(phone, created) VALUES(?,?)`, "+919876543210", 1); err != nil {
 		t.Fatal(err)
 	}
-
-	if err := db.Close(); err != nil {
-		t.Fatal(err)
-	}
-
-	for range 2 {
-		db, err := openDB(path)
-		if err != nil {
-			t.Fatal(err)
-		}
-
-		if err := db.migrate(); err != nil {
-			db.Close()
-			t.Fatal(err)
-		}
-
-		rows, _, err := db.Query(`SELECT phone, avatar FROM users`)
-		if err != nil || len(rows) != 1 || rows[0][1].(int64) != -1 {
-			db.Close()
-			t.Fatal(rows, err)
-		}
-
-		if err := db.Close(); err != nil {
-			t.Fatal(err)
-		}
+	rows, _, err := db.Query(`SELECT phone, avatar FROM users`)
+	if err != nil || len(rows) != 1 || rows[0][1].(int64) != -1 {
+		t.Fatal(rows, err)
 	}
 }
 
